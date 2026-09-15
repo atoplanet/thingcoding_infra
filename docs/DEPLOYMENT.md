@@ -28,6 +28,30 @@ chmod +x scripts/*.sh
 
 ## 일반 재배포
 
+### Arduino 컴파일 작업 경로
+
+`STATIC_RESOURCE_PATH=/home/opc/work/static_resource`일 때 호스트의
+`/home/opc/work/static_resource/compileTmp`가 main 컨테이너의 `/compileTmp`에 연결됩니다.
+Compose의 `COMPILER_WORKSPACE=/compileTmp/`와 애플리케이션 설정이 이 마운트를 사용합니다.
+
+`Can't open sketch: main file missing from sketch: .../test1/test1.ino` 오류는
+스케치 폴더와 `.ino` 이름이 일치하지 않을 때 발생합니다. 수정된 main은
+`/compileTmp/dest/<요청 UUID>/thing1/thing1.ino`를 생성합니다.
+폴더 마운트만 바꾸거나 컨테이너를 재시작하면 기존 JAR의 코드가 남으므로,
+최신 소스를 반영한 뒤 JAR 및 이미지를 다시 빌드해야 합니다.
+
+```bash
+mkdir -p /home/opc/work/static_resource/compileTmp
+cd /home/opc/work/thingcoding_infra
+bash scripts/deploy-service.sh main
+bash scripts/check-arduino.sh
+```
+
+점검 스크립트는 실제 마운트 경로를 표시하고 컨테이너 안에서 임시 Uno 스케치를
+컴파일·바이너리 추출한 뒤 자신이 만든 임시 폴더만 정리합니다. USB 장치는 사용하지 않습니다.
+전체 구조 및 Web Serial/레거시 경로 설명은 main 저장소의
+`ARDUINO_IMPLEMENTATION_SPEC_KO.md`를 참고하세요.
+
 두 애플리케이션을 모두 다시 빌드하고 배포할 때 실행합니다.
 
 ```bash
