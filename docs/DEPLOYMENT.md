@@ -35,6 +35,55 @@ cd /home/opc/work/thingcoding_infra
 ./scripts/deploy.sh
 ```
 
+## 컨테이너 하나만 재시작
+
+코드나 설정을 바꾸지 않고 특정 서비스만 다시 실행할 때 사용합니다. 아래 명령 중 필요한 하나만 실행하세요.
+
+```bash
+cd /home/opc/work/thingcoding_infra
+
+# 메인 웹만 재시작
+docker compose restart main
+
+# 관리자 웹만 재시작
+docker compose restart admin
+
+# Nginx만 재시작
+docker compose restart nginx
+
+# 인증서 자동 갱신 서비스만 재시작
+docker compose restart certbot
+```
+
+선택한 컨테이너만 재시작하며 나머지 컨테이너는 그대로 실행됩니다. `main` 재시작 중에는 두 메인 도메인, `admin` 재시작 중에는 관리자 도메인 접속이 잠시 끊기거나 502 응답이 발생할 수 있습니다. `nginx` 재시작은 세 도메인 모두에 잠시 영향을 줍니다.
+
+관리자 웹 재시작 후 상태와 로그를 확인하는 예시:
+
+```bash
+docker compose ps admin
+docker compose logs -f --tail=100 admin
+```
+
+로그 확인을 마칠 때 `Ctrl+C`를 눌러도 컨테이너는 종료되지 않습니다. 컨테이너가 실행 중이라는 표시만으로 앱 준비가 완료된 것은 아니므로 해당 웹 접속도 확인하세요.
+
+### 재시작과 설정 반영의 차이
+
+`restart`는 기존 컨테이너를 다시 실행할 뿐, 변경한 `.env`나 Compose 설정을 반영하거나 이미지를 새로 빌드하지 않습니다.
+
+관리자 웹의 환경변수 또는 메모리 설정만 변경했다면 다음처럼 해당 컨테이너를 재생성합니다.
+
+```bash
+docker compose up -d --no-deps --force-recreate admin
+```
+
+메인 웹은 위 명령의 `admin`을 `main`으로 변경합니다. 컨테이너 재생성 후에는 Nginx가 새 컨테이너 IP를 사용하도록 설정을 검사하고 다시 읽습니다.
+
+```bash
+docker compose exec nginx nginx -t && docker compose exec nginx nginx -s reload
+```
+
+Java 코드가 변경됐다면 JAR와 Docker 이미지 재빌드가 필요하므로 기존 `./scripts/deploy.sh` 배포 절차를 사용합니다. 이 스크립트는 두 앱을 빌드하므로 단일 컨테이너 재시작과는 다릅니다.
+
 ## 확인 명령
 
 ```bash

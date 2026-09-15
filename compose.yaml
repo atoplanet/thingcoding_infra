@@ -13,6 +13,9 @@ services:
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
       WALLET_DIR: /app/wallet
+      ARDUINO_CLI_HOST_PATH: ${ARDUINO_CLI_HOST_PATH:-/home/opc/work/arduino-cli}
+      ARDUINO_CLI_DATA_HOST_PATH: ${ARDUINO_CLI_DATA_HOST_PATH:-/home/opc/work/arduino-cli-data}
+      ARDUINO_ASSETS_HOST_PATH: ${ARDUINO_ASSETS_HOST_PATH:-/home/opc/work/static_resource}
       SPRING_DATASOURCE_URL: jdbc:oracle:thin:@${ORACLE_SERVICE_NAME}?TNS_ADMIN=/app/wallet
       JAVA_TOOL_OPTIONS: ${MAIN_JAVA_OPTS:--Xms128m -Xmx320m -XX:MaxMetaspaceSize=128m -Xss256k -XX:+UseSerialGC}
     mem_limit: 500m
@@ -22,6 +25,9 @@ services:
       - ${STATIC_RESOURCE_PATH:-/home/opc/work/static_resource}/thingProjectImg:/thingProjectImg
       - ${STATIC_RESOURCE_PATH:-/home/opc/work/static_resource}/errorReportImg:/errorReportImg
       - ${STATIC_RESOURCE_PATH:-/home/opc/work/static_resource}/profileImg:/profileImg
+      - ${ARDUINO_CLI_HOST_PATH:-/home/opc/work/arduino-cli}:/opt/arduino-cli:ro
+      - ${ARDUINO_CLI_DATA_HOST_PATH:-/home/opc/work/arduino-cli-data}:/home/opc/work/arduino-cli-data:ro
+      - ${ARDUINO_ASSETS_HOST_PATH:-/home/opc/work/static_resource}:/opt/arduino-assets:ro
     ports:
       - "127.0.0.1:8080:8080"
     networks: [web]

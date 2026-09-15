@@ -19,6 +19,7 @@ Oracle Linux 단일 서버용 운영 구성입니다.
 ├── wallet/
 └── static_resource/
     ├── compileTmp/
+    ├── libraries/
     ├── thingProjectImg/
     ├── errorReportImg/
     └── profileImg/
@@ -44,6 +45,27 @@ chmod +x scripts/*.sh
 mkdir -p /home/opc/work/static_resource/{compileTmp,thingProjectImg,errorReportImg,profileImg}
 ```
 
+Arduino CLI는 서버 호스트에 설치하고 `main` 컨테이너에 읽기 전용으로 마운트합니다.
+
+```bash
+mkdir -p /home/opc/work/arduino-cli /home/opc/work/arduino-cli-data
+curl -fsSL https://downloads.arduino.cc/arduino-cli/arduino-cli_latest_Linux_64bit.tar.gz \
+    | tar -xz -C /home/opc/work/arduino-cli
+chmod +x /home/opc/work/arduino-cli/arduino-cli
+
+/home/opc/work/arduino-cli/arduino-cli \
+    --config-dir /home/opc/work/arduino-cli-data config init
+/home/opc/work/arduino-cli/arduino-cli \
+    --config-dir /home/opc/work/arduino-cli-data \
+    config set directories.data /home/opc/work/arduino-cli-data/data
+/home/opc/work/arduino-cli/arduino-cli \
+    --config-dir /home/opc/work/arduino-cli-data core update-index
+/home/opc/work/arduino-cli/arduino-cli \
+    --config-dir /home/opc/work/arduino-cli-data core install arduino:avr
+```
+
+ARM64 서버는 `Linux_ARM64` 패키지를 사용해야 합니다. 설치 후 `docker compose build main && docker compose up -d main`으로 반영합니다.
+
 상세 문서:
 
 - [Oracle DB 및 Wallet 설정](docs/ORACLE_WALLET.md)
@@ -55,6 +77,8 @@ mkdir -p /home/opc/work/static_resource/{compileTmp,thingProjectImg,errorReportI
 cd /home/opc/work/thingcoding_infra
 ./scripts/deploy.sh
 ```
+
+컨테이너 하나만 재시작하려면 `docker compose restart main` 또는 `docker compose restart admin`을 사용합니다. 환경변수 변경 반영과 주의사항은 [단일 컨테이너 재시작 가이드](docs/DEPLOYMENT.md#컨테이너-하나만-재시작)를 확인하세요.
 
 상태와 로그 확인:
 
