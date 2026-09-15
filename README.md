@@ -73,9 +73,20 @@ ARM64 서버는 `Linux_ARM64` 패키지를 사용해야 합니다. 설치 후 `d
 
 ## 이후 배포
 
+Git 소스 업데이트부터 앱별 재배포까지의 전체 절차는 [Git 소스 업데이트 후 재배포](docs/DEPLOYMENT.md#git-소스-업데이트-후-재배포)를 확인하세요.
+
+두 앱 전체 배포:
+
 ```bash
 cd /home/opc/work/thingcoding_infra
 ./scripts/deploy.sh
+```
+
+한 앱만 배포:
+
+```bash
+./scripts/deploy-service.sh main
+./scripts/deploy-service.sh admin
 ```
 
 컨테이너 하나만 재시작하려면 `docker compose restart main` 또는 `docker compose restart admin`을 사용합니다. 환경변수 변경 반영과 주의사항은 [단일 컨테이너 재시작 가이드](docs/DEPLOYMENT.md#컨테이너-하나만-재시작)를 확인하세요.

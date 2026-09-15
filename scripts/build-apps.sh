@@ -4,7 +4,23 @@ set -Eeuo pipefail
 infra_dir="$(cd "$(dirname "$0")/.." && pwd)"
 work_dir="$(dirname "$infra_dir")"
 
-for project in thingcoding_main thingcoding_manage; do
+if [[ $# -eq 0 ]]; then
+  projects=(thingcoding_main thingcoding_manage)
+else
+  projects=()
+  for service in "$@"; do
+    case "$service" in
+      main) projects+=(thingcoding_main) ;;
+      admin) projects+=(thingcoding_manage) ;;
+      *)
+        echo "오류: 지원하지 않는 서비스입니다: $service (main 또는 admin)" >&2
+        exit 1
+        ;;
+    esac
+  done
+fi
+
+for project in "${projects[@]}"; do
   project_dir="$work_dir/$project"
   if [[ ! -f "$project_dir/pom.xml" ]]; then
     echo "오류: $project_dir/pom.xml을 찾을 수 없습니다." >&2

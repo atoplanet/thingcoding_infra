@@ -28,12 +28,115 @@ chmod +x scripts/*.sh
 
 ## 일반 재배포
 
-애플리케이션 저장소에서 새 코드를 받은 뒤 실행합니다.
+두 애플리케이션을 모두 다시 빌드하고 배포할 때 실행합니다.
 
 ```bash
 cd /home/opc/work/thingcoding_infra
 ./scripts/deploy.sh
 ```
+
+## Git 소스 업데이트 후 재배포
+
+### 배포 전 공통 확인
+
+서버에서 수정한 파일이 있으면 `git pull`이 중단될 수 있으므로 먼저 상태를 확인합니다. 서버에서 애플리케이션 소스를 직접 수정하지 않는 운영 방식을 권장합니다.
+
+```bash
+git status --short
+git branch --show-current
+```
+
+변경사항이 없다면 현재 브랜치의 원격 변경만 fast-forward 방식으로 받습니다.
+
+```bash
+git pull --ff-only
+```
+
+`--ff-only`는 서버에서 별도 커밋이 생겼을 때 자동 병합하지 않고 중단하므로 의도하지 않은 운영 서버 병합을 방지합니다. 로컬 변경이 있다는 오류가 나오면 덮어쓰지 말고 `git diff`로 내용을 먼저 확인하세요.
+
+### main 소스만 업데이트
+
+`thingcoding_main`의 최신 소스를 받은 다음 인프라의 단일 서비스 배포 스크립트를 실행합니다.
+
+```bash
+cd /home/opc/work/thingcoding_main
+git status --short
+git pull --ff-only
+
+cd /home/opc/work/thingcoding_infra
+./scripts/deploy-service.sh main
+```
+
+이 과정은 main JAR와 이미지만 다시 만들고 `main` 컨테이너만 교체합니다. `admin`, `certbot`은 재시작하지 않습니다. main 교체 중에는 `thing.qook.io`와 `thingcoding.qook.io`에서 잠시 502가 발생할 수 있습니다.
+
+배포 확인:
+
+```bash
+docker compose ps main
+docker compose logs -f --tail=200 main
+curl -I https://thing.qook.io
+curl -I https://thingcoding.qook.io
+```
+
+### admin 소스만 업데이트
+
+저장소 이름은 `thingcoding_manage`, Compose 서비스와 컨테이너 이름은 `admin`입니다.
+
+```bash
+cd /home/opc/work/thingcoding_manage
+git status --short
+git pull --ff-only
+
+cd /home/opc/work/thingcoding_infra
+./scripts/deploy-service.sh admin
+```
+
+이 과정은 admin JAR와 이미지만 다시 만들고 `admin` 컨테이너만 교체합니다. main 서비스에는 영향을 주지 않습니다.
+
+배포 확인:
+
+```bash
+docker compose ps admin
+docker compose logs -f --tail=200 admin
+curl -I https://thing-admin.qook.io
+```
+
+### 두 앱을 모두 업데이트
+
+```bash
+cd /home/opc/work/thingcoding_main
+git status --short
+git pull --ff-only
+
+cd /home/opc/work/thingcoding_manage
+git status --short
+git pull --ff-only
+
+cd /home/opc/work/thingcoding_infra
+./scripts/deploy.sh
+```
+
+### 인프라 저장소도 변경된 경우
+
+인프라부터 최신 상태로 받은 뒤 앱 소스를 받고 배포합니다. `.env`, Wallet, 인증서는 Git 제외 대상이므로 정상적인 pull로 삭제되지 않습니다.
+
+```bash
+cd /home/opc/work/thingcoding_infra
+git status --short
+git pull --ff-only
+chmod +x scripts/*.sh
+
+cd /home/opc/work/thingcoding_main
+git pull --ff-only
+
+cd /home/opc/work/thingcoding_manage
+git pull --ff-only
+
+cd /home/opc/work/thingcoding_infra
+./scripts/deploy.sh
+```
+
+스크립트 실행은 `sh ./scripts/deploy.sh`가 아니라 `./scripts/deploy.sh` 또는 `bash ./scripts/deploy.sh` 형식을 사용합니다. 스크립트는 Bash 전용 문법을 사용합니다.
 
 ## 컨테이너 하나만 재시작
 
@@ -82,7 +185,7 @@ docker compose up -d --no-deps --force-recreate admin
 docker compose exec nginx nginx -t && docker compose exec nginx nginx -s reload
 ```
 
-Java 코드가 변경됐다면 JAR와 Docker 이미지 재빌드가 필요하므로 기존 `./scripts/deploy.sh` 배포 절차를 사용합니다. 이 스크립트는 두 앱을 빌드하므로 단일 컨테이너 재시작과는 다릅니다.
+Java 코드가 변경됐다면 JAR와 Docker 이미지 재빌드가 필요합니다. 한 앱만 변경했다면 `./scripts/deploy-service.sh main` 또는 `./scripts/deploy-service.sh admin`을 사용하고, 두 앱이 모두 변경됐다면 `./scripts/deploy.sh`를 사용합니다.
 
 ## 확인 명령
 
